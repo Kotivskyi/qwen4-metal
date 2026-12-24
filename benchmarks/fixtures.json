@@ -1,0 +1,74 @@
+{
+  "4": {
+    "files": {
+      "kernels_dflash2.cuh": "9ea4b3546215867264cc7c3a11a0e5dbe82ba52d8d597492ef2a34fd4e0c6b19"
+    },
+    "task": "Add a standalone Rust module for our inference log analysis tool. Start the response with a single Rust comment listing the exact values of TRACE_TAG, CACHE_TAG and EVENT_TAG from the repository metadata, in that order. Then write code. Use only std. Expose a Sample with model name, input and output token counts and separate prefill and decode durations. Implement summarize returning a BTreeMap by model with totals and weighted prefill and decode rates. Handle zero durations. Include four unit tests. Return only Rust code, no markdown.",
+    "sha256": "fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f",
+    "token_hash": "9707682131c0eb591ee1aaf3af35a0daa5d3885ed36fcf008fafca66c568880e",
+    "positions": [
+      243,
+      2102,
+      3755
+    ]
+  },
+  "32": {
+    "files": {
+      "kernels_dflash2.cuh": "9ea4b3546215867264cc7c3a11a0e5dbe82ba52d8d597492ef2a34fd4e0c6b19",
+      "kernels_longctx.cuh": "8b41063f0ad85a64249e9d018a4f619e451e3a602724bb606eee00f0762db069"
+    },
+    "task": "Add a standalone Rust module for our inference log analysis tool. Start the response with a single Rust comment listing the exact values of TRACE_TAG, CACHE_TAG and EVENT_TAG from the repository metadata, in that order. Then write code. Use only std. Expose a Sample with model name, input and output token counts and separate prefill and decode durations. Implement summarize returning a BTreeMap by model with totals and weighted prefill and decode rates. Handle zero durations. Include four unit tests. Return only Rust code, no markdown.",
+    "sha256": "fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f",
+    "token_hash": "6b6ca13beb1c0ec61b40974d53811907dc8100d67dcfc5a6072ca68ba16415ae",
+    "positions": [
+      1677,
+      16438,
+      29559
+    ]
+  },
+  "64": {
+    "files": {
+      "kernels_dflash2.cuh": "9ea4b3546215867264cc7c3a11a0e5dbe82ba52d8d597492ef2a34fd4e0c6b19",
+      "kernels_longctx.cuh": "8b41063f0ad85a64249e9d018a4f619e451e3a602724bb606eee00f0762db069"
+    },
+    "task": "Add a standalone Rust module for our inference log analysis tool. Start the response with a single Rust comment listing the exact values of TRACE_TAG, CACHE_TAG and EVENT_TAG from the repository metadata, in that order. Then write code. Use only std. Expose a Sample with model name, input and output token counts and separate prefill and decode durations. Implement summarize returning a BTreeMap by model with totals and weighted prefill and decode rates. Handle zero durations. Include four unit tests. Return only Rust code, no markdown.",
+    "sha256": "fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f",
+    "token_hash": "7390bc76364888bfdf9fd0813b05cde9a75b9855e59b17625387bf68577bc7ae",
+    "positions": [
+      3315,
+      32820,
+      59049
+    ]
+  },
+  "128": {
+    "files": {
+      "kernels_dflash2.cuh": "9ea4b3546215867264cc7c3a11a0e5dbe82ba52d8d597492ef2a34fd4e0c6b19",
+      "kernels_longctx.cuh": "8b41063f0ad85a64249e9d018a4f619e451e3a602724bb606eee00f0762db069",
+      "engine.cu": "0b589aa3d23510549df212cab4d9ecb82a056f8ed5df72735520c9ce8be6d7fa"
+    },
+    "task": "Add a standalone Rust module for our inference log analysis tool. Start the response with a single Rust comment listing the exact values of TRACE_TAG, CACHE_TAG and EVENT_TAG from the repository metadata, in that order. Then write code. Use only std. Expose a Sample with model name, input and output token counts and separate prefill and decode durations. Implement summarize returning a BTreeMap by model with totals and weighted prefill and decode rates. Handle zero durations. Include four unit tests. Return only Rust code, no markdown.",
+    "sha256": "fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f",
+    "token_hash": "dd0e7ba5aa6e69274cbe9576183000ee0ca84e00b2dd244daf05a65b89c44491",
+    "positions": [
+      6592,
+      65589,
+      118031
+    ]
+  },
+  "256": {
+    "files": {
+      "kernels_dflash2.cuh": "9ea4b3546215867264cc7c3a11a0e5dbe82ba52d8d597492ef2a34fd4e0c6b19",
+      "kernels_longctx.cuh": "8b41063f0ad85a64249e9d018a4f619e451e3a602724bb606eee00f0762db069",
+      "engine.cu": "0b589aa3d23510549df212cab4d9ecb82a056f8ed5df72735520c9ce8be6d7fa",
+      "engine_iq.cu": "c55b107c6ab36404741bf8832a64ddb7dc34d0ddd87153e4e0e7ac2fe9f2a402"
+    },
+    "task": "Add a standalone Rust module for our inference log analysis tool. Start the response with a single Rust comment listing the exact values of TRACE_TAG, CACHE_TAG and EVENT_TAG from the repository metadata, in that order. Then write code. Use only std. Expose a Sample with model name, input and output token counts and separate prefill and decode durations. Implement summarize returning a BTreeMap by model with totals and weighted prefill and decode rates. Handle zero durations. Include four unit tests. Return only Rust code, no markdown.",
+    "sha256": "fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f",
+    "token_hash": "84d2b0b88a46b57afdee957816795a839d65aa37a494f6a388de747b8285e20f",
+    "positions": [
+      13149,
+      131127,
+      235998
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "files": [
+    {
+      "url": "https://huggingface.co/oracomputing/Qwen4-35B-A3B-Ora-GGUF/resolve/9ec7eff2ded6ad0ed4b62ed43c0de63f1065e07b/Qwen4-35B-A3B-Ora-3.5bpw-00001-of-00002.gguf",
+      "bytes": 15487172896,
+      "sha256": "3073cfd6b0e88d4ee3130ce0dcf8cc6a2b472fe92a6e2f3ec15c44ea2ef9c857",
+      "name": "Qwen4-35B-A3B-Ora-3.5bpw-00001-of-00002.gguf"
+    },
+    {
+      "url": "https://huggingface.co/oracomputing/Qwen4-35B-A3B-Ora-GGUF/resolve/9ec7eff2ded6ad0ed4b62ed43c0de63f1065e07b/Qwen4-35B-A3B-Ora-3.5bpw-00002-of-00002.gguf",
+      "bytes": 11520258240,
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+      "name": "Qwen4-35B-A3B-Ora-3.5bpw-00002-of-00002.gguf"
+    },
+    {
+      "name": "dflash2_q4.q4iq",
+      "bytes": 421546496,
+      "sha256": "315ed661c82d1be9ca05885bb631689ac075f2e732137939a26d355168d4d208",
+      "url": "https://huggingface.co/chenwainuo/Qwen4-35B-A3B-qwen4_fast/resolve/19470ce0e2f23c891123b288879d9396980a437e/iq3_xxs/dflash2_q4.q4iq"
+    },
+    {
+      "name": "expert_profile_q4ep.bin",
+      "bytes": 40964,
+      "sha256": "0d511b8a70d248bbc5f96c523902d926d18b1b21037bef8e37a4bfd8f496d9ed",
+      "url": "https://huggingface.co/chenwainuo/Qwen4-35B-A3B-qwen4_fast/resolve/19470ce0e2f23c891123b288879d9396980a437e/iq3_xxs/expert_profile_q4ep.bin"
+    }
+  ],
+  "packed": "e5b445e0f99089b229ad9a4ddedecffb50c01a19b27a7272a4d1406540b2f45b",
+  "dictionary": "6527d33f1f7d144fbaf9ac4c41b011f974a9bc46f0da0db5b14e072c34b52dc9"
+}

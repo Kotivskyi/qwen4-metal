@@ -1,0 +1,79 @@
+"""Audit the recorded tables without loading the model. Optionally verify the engine snapshots."""
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+from statistics import mean, median
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "benchmarks"
+
+
+def read(name):
+    with (DATA / name).open(newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def verify_sources():
+    # Undo the public path changes and restore the generated vocabulary in memory.
+    words = (ROOT / "build/words.inc").read_text()
+    for name, digest in json.loads((DATA / "source-hashes.json").read_text()).items():
+        body = (ROOT / "src" / name).read_text().split("\n", 1)[1]
+        if name.endswith(".mm"):
+            body = body.replace('\n#include "words.inc"\n', words)
+            body = body.replace('"model_format_iq.hpp"', '"../model_format_iq.hpp"')
+            body = body.replace('"sampled.hpp"', '"ora.hpp"').replace('"greedy.hpp"', '"pf.hpp"')
+        assert hashlib.sha256(body.encode()).hexdigest() == digest, name
+        print("Snapshot matched", name)
+
+
+def report():
+    rust = read("rust.csv")
+    assert len(rust) == 12
+    for engine in ("Metal", "Splash"):
+        for task in ("fresh", "edit"):
+            runs = [float(r["gen"]) for r in rust if r["engine"]==engine and r["task"]==task]
+            assert len(runs) == 3
+            print(engine, task, f"{median(runs):.2f} tok/s")
+
+    long = read("long-context.csv")
+    assert len(long) == 19
+    print("Input  Engine  Runs  Prefill  TTFT  Generation  Total  Peak")
+    for k in (4,32,64,128,256):
+        group = [r for r in long if int(r["input"]) == k*1024]
+        assert len({r["token_hash"] for r in group}) == 1
+        for engine in ("Metal","Splash"):
+            runs = [r for r in group if r["engine"] == engine]
+            assert len(runs) == 1 + (engine=="Splash") + (k<=32)
+            values = [mean(float(r[key]) for r in runs) for key in ("prefill","ttft","gen","total","peak")]
+            print(f"{k}K",engine,len(runs),*(f"{v:.3f}" for v in values))
+
+    gravity = read("gravity.csv")
+    assert len(gravity) == 2 and gravity[0]["prompt_hash"] == gravity[1]["prompt_hash"]
+    rows = read("livecodebench-v6.csv")
+    assert len(rows) == len({r["id"] for r in rows}) == 60
+    assert sum(r["passed"]=="True" for r in rows) == 33
+    assert sum(r["finish"]=="length" for r in rows) == 19
+    for r in rows:
+        assert int(r["input_tokens"])+int(r["output_tokens"]) == int(r["context_tokens"]) <= 32768
+    def total(key):
+        return sum(float(r[key]) for r in rows)
+    intervals = read("context.csv")
+    assert sum(int(r["generated"]) for r in intervals) == total("output_tokens")-len(rows)
+    assert abs(sum(float(r["seconds"]) for r in intervals)-total("generation_s")) < 0.001
+    print("LiveCodeBench v6, 33/60 passed")
+    print("Prefill %.2f tok/s, TTFT %.3f s, generation %.2f tok/s, request %.2f s" % (
+        total("input_tokens")/total("prefill_est_s"), total("ttft_s")/len(rows),
+        (total("output_tokens")-len(rows))/total("generation_s"),total("total_s")/len(rows)))
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("Run without -O so validation checks are active")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sources", action="store_true")
+    args = parser.parse_args()
+    report()
+    if args.sources:
+        verify_sources()
