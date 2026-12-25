@@ -96,11 +96,13 @@ def csv_ids(tokens):
     return ",".join(map(str, tokens))
 
 
-def generate(binary, ids, cap, window, seed, budget):
+def generate(binary, ids, cap, window, seed, budget, lora=None):
     cmd = [ROOT / "build" / binary, "--model", TARGET, "--ple-gguf", INPUTS[1],
            "--dflash", ROOT / ".weights/dflash2_q4.q4iq", "--expert-profile",
            ROOT / ".weights/expert_profile_q4ep.bin", "--max-seq", str(window),
            "--cold-lru-slots", "4096", "--force-vram-mb", str(budget), "--serve-stdin"]
+    if lora is not None:
+        cmd += ["--lora", lora]
     line = f"GEN hybrid {cap} - {csv_ids(ids)}" + (f" {seed}" if binary == "sampled" else "") + "\n"
     with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
         try:
@@ -149,6 +151,7 @@ def main():
     source.add_argument("--long-k", type=int, choices=[4,32,64,128,256])
     parser.add_argument("--csrc", type=Path, help="pinned qwen4_fast/csrc for long prompts")
     parser.add_argument("--tokens", type=int)
+    parser.add_argument("--lora", type=Path, help="directory with the pinned Hermes adapter")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--check-input", action="store_true")
     args = parser.parse_args()
@@ -169,7 +172,8 @@ def main():
     cap = args.tokens if args.tokens is not None else (28672 if sampled else 256)
     if not 1 <= cap <= window-len(ids)-16 or not 0 <= args.seed < 2**32:
         parser.error("Invalid output budget or seed for this request")
-    output, metrics = generate(binary, ids, cap, window, args.seed, 17408 if args.long_k else 17152)
+    output, metrics = generate(binary, ids, cap, window, args.seed, 17408 if args.long_k else 17152, args.lora)
+    metrics["adapter"] = "hermes-0f0d067" if args.lora else None
     print(json.dumps(metrics), file=sys.stderr)
     print(tok.decode(output))
 

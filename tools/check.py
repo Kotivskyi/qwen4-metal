@@ -15,16 +15,45 @@ def read(name):
         return list(csv.DictReader(f))
 
 
+def report_hermes():
+    rows = read("hermes.csv")
+    assert len(rows) == 26
+    print("Hermes LoRA on Ora 3.5 bpw")
+    for mode in ("base", "speed", "lcb"):
+        trials = [r for r in rows if r["mode"] == mode]
+        metal, splash = ([r for r in trials if r["engine"] == name] for name in ("metal", "splash"))
+        for a,b in zip(metal,splash,strict=True):
+            assert a["task"] == b["task"] and a["prompt_hash"] == b["prompt_hash"]
+            for r in (a,b):
+                assert r["adapter"] == str(mode != "base")
+                assert abs(float(r["gen"])*float(r["decode"])+1-int(r["output"])) < 0.0001
+                assert 0 < float(r["first"]) <= float(r["total"])
+                assert int(r["context"]) == int(r["input"]) + int(r["output"])
+        for group in (metal,splash):
+            engine = group[0]["engine"]
+            if mode == "lcb":
+                assert len(group) == len(set(r["task"] for r in group)) == 4
+                passed = sum(r["passed"] == "True" for r in group)
+                gen = sum(int(r["output"])-1 for r in group)/sum(float(r["decode"]) for r in group)
+                seconds = sum(float(r["total"]) for r in group)
+                print(engine, f"{passed}/4 passed, {gen:.2f} tok/s, {seconds:.2f} seconds")
+            elif mode == "speed":
+                for task in ("fresh", "edit", "4k"):
+                    subset = [r for r in group if r["task"] == task]
+                    assert len(subset) == (1 if task == "4k" else 3)
+                    rate = median(float(r["gen"]) for r in subset)
+                    print(engine, task, f"{rate:.2f} tok/s")
+
+
 def verify_sources():
-    # Undo the public path changes and restore the generated vocabulary in memory.
+    # source-hashes.json records the historical, pre-LoRA snapshots at 1b110fc.
+    # Current hashes include the shared loader and the host dispatch changes.
     words = (ROOT / "build/words.inc").read_text()
-    for name, digest in json.loads((DATA / "source-hashes.json").read_text()).items():
-        body = (ROOT / "src" / name).read_text().split("\n", 1)[1]
-        if name.endswith(".mm"):
-            body = body.replace('\n#include "words.inc"\n', words)
-            body = body.replace('"model_format_iq.hpp"', '"../model_format_iq.hpp"')
-            body = body.replace('"sampled.hpp"', '"ora.hpp"').replace('"greedy.hpp"', '"pf.hpp"')
-        assert hashlib.sha256(body.encode()).hexdigest() == digest, name
+    expected = json.loads((ROOT / "weights.json").read_text())["dictionary"]
+    assert words.startswith('R"VOCAB(') and words.endswith(')VOCAB"')
+    assert hashlib.sha256(words[8:-7].encode()).hexdigest() == expected
+    for name, digest in json.loads((DATA / "hermes-source-hashes.json").read_text()).items():
+        assert hashlib.sha256((ROOT / "src" / name).read_bytes()).hexdigest() == digest, name
         print("Snapshot matched", name)
 
 
@@ -75,5 +104,6 @@ if __name__ == "__main__":
     parser.add_argument("--sources", action="store_true")
     args = parser.parse_args()
     report()
+    report_hermes()
     if args.sources:
         verify_sources()

@@ -11,7 +11,9 @@ and compared our engine with [Splash 1.9.0](https://github.com/incoai/splash), o
 **The biggest gain came from reusing code during edits.** A short Rust rename reached 251.33 tokens/s.
 Writing new Rust code reached 91.38 tokens/s. Generation across 60 graded coding problems averaged 54.08 tokens/s.
 
-## Custom Metal vs Splash
+**[Hermes LoRA results on the same M3](benchmarks/HERMES.md)** · [Enable the adapter](#optional-hermes-lora)
+
+## Custom Metal vs Splash without LoRA
 
 All measurements below come from the same 24 GB M3. Both engines used Ora 3.5, DFlash2 and INT8 KV.
 
@@ -104,3 +106,26 @@ The runner writes generated text to stdout and metrics to stderr. Sampled output
 Each invocation loads the model and warms the engine before starting the request clock.
 Use a trusted local machine. This research build targets one model and one request at a time.
 [Reproduce the long prompts](benchmarks/README.md#reproduce-the-long-prompts) · [Pinned inputs](weights.json) · [Attribution](NOTICE.md)
+
+## Optional Hermes LoRA
+
+The tables above describe the original engine without adapters. After the base setup, run the following commands
+to use the [Hermes adapter](https://huggingface.co/harness-hub/Qwen4-35B-A3B-hermes-adapted/tree/0f0d06794234584b0427724456b676bf9094c340).
+
+```sh
+python tools/hermes.py
+make build/test-hermes
+python tests/check_hermes.py
+python tools/run.py --rust fresh --lora .weights/hermes
+python tools/run.py --prompt "Write a Rust function that merges sorted intervals." --tokens 2048 --lora .weights/hermes
+```
+
+The download adds about 28 MB. The native binaries also accept `--lora DIR`.
+Omit that flag to run the base model. The loader accepts only the pinned configuration and tensor file.
+It checks both SHA-256 digests and all 80 tensor shapes. Keep both files together.
+
+The adapter changes the target model's Q, K, V and output projections at layers 3, 7, …, 39.
+It uses rank 32 and alpha 64. The runtime keeps the factors and intermediate vectors in BF16.
+It adds the scaled update to the FP32 base result before rounding to BF16.
+The GGUF files, packed weights and DFlash2 draft stay unchanged.
+The Python runner uses a single-turn Qwen prompt. The adapter does not install Hermes Agent.

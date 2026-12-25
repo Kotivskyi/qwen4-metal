@@ -14,6 +14,10 @@ See the [DankAttn MIT license](LICENSE-DankAttn).
 The [qwen4_fast model release](https://huggingface.co/chenwainuo/Qwen4-35B-A3B-qwen4_fast) supplies the DFlash2 draft and expert profile.
 Model files remain subject to their own terms. Users download them separately.
 
+The optional [Harness Hub Hermes adapter](https://huggingface.co/harness-hub/Qwen4-35B-A3B-hermes-adapted)
+is distributed separately by Harness Hub under Apache 2.0. The runtime verifies revision
+`0f0d06794234584b0427724456b676bf9094c340` before applying its attention updates.
+
 [Splash](https://github.com/incoai/splash) supplied the comparison engine.
 [LiveCodeBench](https://livecodebench.github.io/) supplied the coding benchmark.
 We include our measurements and task IDs. We exclude benchmark solutions and hidden tests.

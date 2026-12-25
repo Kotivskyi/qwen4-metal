@@ -1017,7 +1017,23 @@ struct LocalWords{
     }
 };
 static const LocalWords local_words;
+#include "hermes.hpp"
 struct Qwen4MetalEngine {
+    Hermes adapter;
+
+    void attention_projection(id<MTLComputeCommandEncoder> enc, int l, Hermes::Projection p,
+                              const MSlice& w, id<MTLBuffer> x, id<MTLBuffer> y, int rows) {
+        if (!adapter.base) {
+            encode_matmul(enc, w, x, 0, y, 0, rows, false);
+            return;
+        }
+        if (l < 3 || l > 39 || l % 4 != 3 || rows < 1 || rows > Hermes::maxRows)
+            Hermes::fail("Bad attention dimensions");
+        const auto &pair = adapter.weights[4*(l/4)+p];
+        if (w.K != pair.in || w.N != pair.out) Hermes::fail("Unexpected base dimensions");
+        encode_matmul(enc, w, x, 0, adapter.base, 0, rows, true);
+        adapter.add(enc, l, p, rows, x, y);
+    }
     TargetSampler sampler;
     int64_t select_target(int width,int row){
         auto ids=static_cast<const int64_t*>(b_out_ids.contents);
@@ -2419,9 +2435,9 @@ struct Qwen4MetalEngine {
                     int qi = qsa_idx++;
                     static_assert(NUM_LAYERS==40 && DF_TAP_LAYERS[DF_NUM_TAPS-1]<NUM_LAYERS-1);
                     const bool cache_only=!is_verify && !run_lm_head && l==NUM_LAYERS-1;
-                    if(!cache_only)encode_matmul(enc, lw.attn_q,      b_mixed, 0, b_q_raw,  0, B, false);
-                    encode_matmul(enc, lw.attn_k,      b_mixed, 0, b_k_raw,  0, B, false);
-                    encode_matmul(enc, lw.attn_v,      b_mixed, 0, b_v_raw,  0, B, false);
+                    if(!cache_only) attention_projection(enc, l, Hermes::Q, lw.attn_q, b_mixed, b_q_raw, B);
+                    attention_projection(enc, l, Hermes::K, lw.attn_k, b_mixed, b_k_raw, B);
+                    attention_projection(enc, l, Hermes::V, lw.attn_v, b_mixed, b_v_raw, B);
                     encode_matmul(enc, lw.attn_idx_qk, b_mixed, 0, b_idx_qk, 0, B, false);
 
                     [enc setComputePipelineState:pso("k_qsa_qkv_rope_store_kv")];
@@ -2511,7 +2527,7 @@ struct Qwen4MetalEngine {
                     [enc setBytes:&n_splits length:sizeof(n_splits) atIndex:5];
                     [enc dispatchThreadgroups:MTLSizeMake(B, 16, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
 
-                    encode_matmul(enc, lw.attn_o, b_attn_out, 0, b_block_out, 0, B, false);
+                    attention_projection(enc, l, Hermes::O, lw.attn_o, b_attn_out, b_block_out, B);
                 }
 
                 // Attn HC Combine + FFN HC Norm
@@ -3489,6 +3505,7 @@ static std::vector<int64_t> parse_i64_csv(const std::string& s) {
 }
 
 int main(int argc, char** argv) {
+    std::string lora_dir;
     std::string model_path   = "./models_hf/iq3_xxs/qwen4_iq.q4iq";
     std::string ple_path     = "./models_hf/iq3_xxs/Qwen4-35B-A3B-ngram-IQ4_NL.gguf";
     std::string dflash_path  = "";
@@ -3518,6 +3535,11 @@ int main(int argc, char** argv) {
         else if (a == "--dump-expert-profile") dump_prof = next();
         else if (a == "--profile-step")    profile_step = true;
         else if (a == "--no-wy")           { /* accepted for CLI parity */ }
+        else if (a == "--lora") {
+            if (!lora_dir.empty()) Hermes::fail("Only one adapter is supported");
+            lora_dir = next();
+            if (lora_dir.empty()) Hermes::fail("Expected --lora DIR");
+        }
         else if (a == "--serve-stdin")     serve_stdin  = true;
         else if (a == "--mode")            mode         = next();
         else if (a == "--ids")             ids_str      = next();
@@ -3543,6 +3565,7 @@ int main(int argc, char** argv) {
     eng.df_vocab_limit = df_vocab;
     eng.cold_lru_slots_opt = cold_lru_slots;
     eng.init(model_path, ple_path, dflash_path, cvec_path, exp_prof, max_seq, kv_mode, reserve_mb, force_vram, cvec_scale);
+    if (!lora_dir.empty()) eng.adapter.load(eng.device, lora_dir);
     if (!dump_prof.empty()) eng.enable_expert_profiler();
     if (profile_step) eng.profile_step_latency();
 
